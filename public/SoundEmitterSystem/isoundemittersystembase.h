@@ -11,21 +11,21 @@
 #pragma once
 #endif
 
-
+#include "vstdlib/random.h"
 #include "tier1/utldict.h"
 #include "soundflags.h"
 #include "mathlib/compressed_vector.h"
 #include "appframework/IAppSystem.h"
 
-#define SOUNDEMITTERSYSTEM_INTERFACE_VERSION	"VSoundEmitter002"
+#define SOUNDEMITTERSYSTEM_INTERFACE_VERSION	"VSoundEmitter003"
 
 #define SOUNDGENDER_MACRO "$gender"
 #define SOUNDGENDER_MACRO_LENGTH 7		// Length of above including $
 
+class KeyValues;
+
 typedef short HSOUNDSCRIPTHANDLE;
 #define SOUNDEMITTER_INVALID_HANDLE	(HSOUNDSCRIPTHANDLE)-1
-
-class KeyValues;
 
 //-----------------------------------------------------------------------------
 // Purpose: 
@@ -47,6 +47,7 @@ struct CSoundParameters
 		count		= 0;
 
 		delay_msec	= 0;
+
 		gamedata = NULL;
 	}
 
@@ -60,7 +61,7 @@ struct CSoundParameters
 	int				count;
 	char 			soundname[ 128 ];
 	int				delay_msec;
-	KeyValues*      gamedata;
+	KeyValues		*gamedata;
 };
 
 // A bit of a hack, but these are just utility function which are implemented in the SouneParametersInternal.cpp file which all users of this lib also compile
@@ -105,9 +106,23 @@ struct sound_interval_t
 	T start;
 	T range;
 
-	interval_t &ToInterval( interval_t &dest ) const	{ dest.start = start; dest.range = range; return dest; }
-	void FromInterval( const interval_t &from )			{ start = (T)from.start; range = (T)from.range; }
-	float Random() const								{ interval_t temp = { start, range }; return RandomInterval( temp ); }
+	interval_t &ToInterval( interval_t &dest ) const
+	{
+		dest.start = start;
+		dest.range = range;
+		return dest;
+	}
+	
+	void FromInterval( const interval_t &from )
+	{ 
+		start = static_cast<T>( from.start ); 
+		range = static_cast<T>( from.range );
+	}
+	
+	float Random() const
+	{ 
+		return RandomFloat( start, start + range );
+	}
 };
 
 
@@ -148,9 +163,20 @@ struct CSoundParametersInternal
 	bool		ShouldPreload() const						{ return m_bShouldPreload; }
 
 	void		SetChannel( int newChannel )				{ channel = newChannel; }
-	void		SetVolume( float start, float range = 0.0 )	{ volume.start = start; volume.range = range; }
-	void		SetPitch( float start, float range = 0.0 )	{ pitch.start = (uint8)start; pitch.range = (uint8)range; }
-	void		SetSoundLevel( float start, float range = 0.0 )	{ soundlevel.start = (uint16)start; soundlevel.range = (uint16)range; }
+	void		SetVolume( float start, float range = 0.0f )	{ volume.start = start; volume.range = range; }
+
+	void		SetPitch( float start, float range = 0.0f )
+	{ 
+		pitch.start = static_cast<uint8>( start );
+		pitch.range = static_cast<uint8>( range );
+	}
+	
+	void        SetSoundLevel( float start, float range = 0.0f )
+	{
+		soundlevel.start = static_cast<uint16>( start );
+		soundlevel.range = static_cast<uint16>( range );
+	}
+	
 	void		SetDelayMsec( int delay )					{ delay_msec = delay; }
 	void		SetShouldPreload( bool bShouldPreload )		{ m_bShouldPreload = bShouldPreload;	}
 	void		SetOnlyPlayToOwner( bool b )				{ play_to_owner_only = b; }
@@ -166,6 +192,9 @@ struct CSoundParametersInternal
 	int			NumConvertedNames() const					{ return m_nConvertedNames; }
 	SoundFile * GetConvertedNames()							{ return ( m_nConvertedNames == 1 ) ? (SoundFile *)&m_pConvertedNames : m_pConvertedNames; }
 	const SoundFile *GetConvertedNames() const				{ return ( m_nConvertedNames == 1 ) ? (SoundFile *)&m_pConvertedNames : m_pConvertedNames; }
+
+	KeyValues *GetGameData( void ) const					{ return m_gameData; }
+	void SetGameData( KeyValues *source );
 
 private:
 	void operator=( const CSoundParametersInternal& src ); // disallow implicit copies
@@ -192,7 +221,7 @@ private:
 
 	byte			reserved;						// 28
 
-
+	KeyValues *				m_gameData;			    // 32
 };
 #pragma pack()
 
@@ -263,6 +292,13 @@ public:
 
 	virtual bool			GetParametersForSoundEx( const char *soundname, HSOUNDSCRIPTHANDLE& handle, CSoundParameters& params, gender_t gender, bool isbeingemitted = false ) = 0;
 	virtual soundlevel_t	LookupSoundLevelByHandle( char const *soundname, HSOUNDSCRIPTHANDLE& handle ) = 0;
+
+	virtual char const		*GetSoundNameForHash( unsigned int hash ) = 0;
+	virtual unsigned int	HashSoundName( char const *soundname ) = 0;
+	virtual bool			IsValidHash( unsigned int hash ) = 0;
+
+	virtual void			DescribeSound( char const *soundname ) = 0;
+	virtual void			Flush() = 0;
 };
 
 #endif // ISOUNDEMITTERSYSTEMBASE_H
