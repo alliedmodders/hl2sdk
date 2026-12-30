@@ -28,6 +28,7 @@ class ITraceListData;
 class CPhysCollide;
 struct cplane_t;
 struct virtualmeshlist_t;
+class CBrushQuery;
 
 //-----------------------------------------------------------------------------
 // The standard trace filter... NOTE: Most normal traces inherit from CTraceFilter!!!
@@ -130,7 +131,7 @@ public:
 
 struct BrushSideInfo_t
 {
-	Vector4D plane;			// The plane of the brush side
+	cplane_t plane;			// The plane of the brush side
 	unsigned short bevel;	// Bevel plane?
 	unsigned short thin;	// Thin?
 };
@@ -191,7 +192,7 @@ public:
 
 
 	//finds brushes in an AABB, prone to some false positives
-	virtual void GetBrushesInAABB( const Vector &vMins, const Vector &vMaxs, CUtlVector<int> *pOutput, int iContentsMask = 0xFFFFFFFF ) = 0;
+	virtual void GetBrushesInAABB( const Vector &vMins, const Vector &vMaxs, CBrushQuery &BrushQuery, int iContentsMask = 0xFFFFFFFF, int cmodelIndex = 0 ) = 0;
 
 	//Creates a CPhysCollide out of all displacements wholly or partially contained in the specified AABB
 	virtual CPhysCollide* GetCollidableFromDisplacementsInAABB( const Vector& vMins, const Vector& vMaxs ) = 0;
@@ -202,8 +203,8 @@ public:
 	// gets a specific diplacement mesh
 	virtual void GetDisplacementMesh( int nIndex, virtualmeshlist_t *pMeshTriList ) = 0;
 	
-	//retrieve brush planes and contents, returns true if data is being returned in the output pointers, false if the brush doesn't exist
-	virtual bool GetBrushInfo( int iBrush, CUtlVector<BrushSideInfo_t> *pBrushSideInfoOut, int *pContentsOut ) = 0;
+	//retrieve brush planes and contents, returns the number of brushes written to pBrushSideInfoOut.
+	virtual int GetBrushInfo( int iBrush, int &ContentsOut, BrushSideInfo_t *pBrushSideInfoOut, int iBrushSideInfoArraySize ) = 0;
 
 	virtual bool PointOutsideWorld( const Vector &ptTest ) = 0; //Tests a point to see if it's outside any playable area
 
@@ -215,6 +216,22 @@ public:
 
 	/// Used only in debugging: get/set/clear/increment the trace debug counter. See comment below for details.
 	virtual int GetSetDebugTraceCounter( int value, DebugTraceCounterBehavior_t behavior ) = 0;
+    virtual int GetMeshesFromDisplacementsInAABB( Vector const& vMins, Vector const& vMaxs, virtualmeshlist_t* pMeshes, int numMeshes ) = 0;
+    virtual void GetBrushesInCollideable( ICollideable *pCollideable, CBrushQuery &BrushQuery ) = 0;
+};
+
+//-----------------------------------------------------------------------------
+// Black Mesa's CEngineTrace contains a few pure virtuals, implemented in the CEngineTraceServer class.
+//-----------------------------------------------------------------------------
+abstract_class CEngineTrace : public IEngineTrace
+{
+public:
+	virtual ICollideable *HandleEntityToCollideable( IHandleEntity *pHandleEntity ) = 0;
+    virtual ICollideable *GetWorldCollideable() = 0;
+	virtual const char *GetDebugName( IHandleEntity *pHandleEntity ) = 0;
+	virtual void SetTraceEntity( ICollideable *pCollideable, CGameTrace *pTrace ) = 0;
+	virtual int SpatialPartitionMask() const = 0;
+	virtual int SpatialPartitionTriggerMask() const = 0;
 };
 
 /// IEngineTrace::GetSetDebugTraceCounter
