@@ -512,10 +512,13 @@ public:
 		{
 		case DC_AGE_DISCARD:
 		case DC_FLUSH_DISCARD:
-		case DC_REMOVED:
+		case DC_REMOVED: {
 			STORAGE_TYPE *p = (STORAGE_TYPE *)notification.clientId;
 			p->DestroyResource();
 			return true;
+		}
+		default:
+			break;
 		}
 
 		return CDefaultDataCacheClient::HandleCacheNotification( notification );
