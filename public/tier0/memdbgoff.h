@@ -19,6 +19,10 @@
 #undef _aligned_malloc
 #undef _aligned_free
 #undef _malloc_dbg
+#undef _strdup
+#undef strdup
+#undef _wcsdup
+#undef wcsdup
 
 #undef MEM_OVERRIDE_ON
 
